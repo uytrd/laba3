@@ -9,10 +9,18 @@ class ShoppingCart:
 
     @property
     def items(self) -> Dict[str, int]:
-        """Возвращает копию словаря товаров в корзине (только для чтения)."""
         return dict(self._items)
 
     def add_product(self, product: Product, quantity: int) -> None:
+
+        if not isinstance(quantity, int) or isinstance(quantity, bool):
+            raise ValueError("Количество должно быть целым числом")
+        if quantity <= 0:
+            raise ValueError("Нельзя добавить 0 или отрицательное количество товаров")
+
+        if not isinstance(product, Product):
+            raise TypeError("Ожидается объект класса Product")
+
         current = self._items.get(product.id, 0)
         new_total = current + quantity
 
@@ -24,7 +32,9 @@ class ShoppingCart:
 
         self._items[product.id] = new_total
 
+
     def remove_product(self, product_id: str, quantity: int = None) -> None:
+
         if product_id not in self._items:
             raise KeyError(f"Товар с id={product_id!r} отсутствует в корзине")
 
@@ -32,6 +42,11 @@ class ShoppingCart:
             # Полное удаление товара
             del self._items[product_id]
             return
+
+        if not isinstance(quantity, int) or isinstance(quantity, bool):
+            raise ValueError("Количество должно быть целым числом")
+        if quantity <= 0:
+            raise ValueError("Количество для удаления должно быть положительным")
 
         current = self._items[product_id]
 
