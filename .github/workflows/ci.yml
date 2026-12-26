@@ -5,7 +5,7 @@ name: CI
 # - pull_request в ветки main и master
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'feature/**'  ]
   pull_request:
     branches: [ main, master ]
 
