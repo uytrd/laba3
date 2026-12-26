@@ -5,7 +5,7 @@ from src.promo import PromoCode
 
 def test_promo_creation():
     p = PromoCode("sale10", 10)
-    assert p.code == "SALE10"          # нормализация регистра
+    assert p.code == "SALE10"          # нормализация регистра.
     assert p.discount_percent == 10
     assert p.active is True
 
