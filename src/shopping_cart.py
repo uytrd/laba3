@@ -65,6 +65,8 @@ class ShoppingCart:
             self._items[product_id] = current - quantity
 
     def apply_promo(self, promo: PromoCode) -> None:
+        if not isinstance(promo, PromoCode):
+            raise TypeError("Ожидается объект класса PromoCode")
         if not promo.active:
             raise ValueError(f"Промокод {promo.code!r} неактивен")
         self._promo = promo
