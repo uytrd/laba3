@@ -120,3 +120,63 @@ def test_clear_cart(cart, phone):
     cart.clear()
     assert cart.items == {}
     assert len(cart) == 0
+
+    # ---------- Промокод ----------
+
+from src.promo import PromoCode
+
+
+def test_apply_promo_discounts_total(cart, phone, book):
+    cart.add_product(phone, 2)   # 60000
+    cart.add_product(book, 3)    # 1500
+    catalog = {phone.id: phone, book.id: book}
+    cart.apply_promo(PromoCode("SALE10", 10))
+    assert cart.calculate_total(catalog) == pytest.approx(55350.0)
+
+
+def test_apply_promo_sets_promo_property(cart):
+    promo = PromoCode("SALE10", 10)
+    cart.apply_promo(promo)
+    assert cart.promo is promo
+
+
+def test_apply_promo_replaces_previous(cart):
+    cart.apply_promo(PromoCode("A", 5))
+    second = PromoCode("B", 20)
+    cart.apply_promo(second)
+    assert cart.promo is second
+
+
+def test_apply_promo_wrong_type(cart):
+    with pytest.raises(TypeError):
+        cart.apply_promo("SALE10")
+
+
+def test_apply_inactive_promo_raises(cart):
+    with pytest.raises(ValueError):
+        cart.apply_promo(PromoCode("OLD", 10, active=False))
+
+
+def test_apply_promo_then_deactivate_does_not_discount(cart, phone):
+    promo = PromoCode("SALE10", 10)
+    cart.add_product(phone, 1)  # 30000
+    cart.apply_promo(promo)
+    promo.active = False        # «погасили» промокод
+    catalog = {phone.id: phone}
+    assert cart.calculate_total(catalog) == pytest.approx(30000.0)
+
+
+def test_remove_promo(cart, phone):
+    cart.add_product(phone, 1)
+    cart.apply_promo(PromoCode("SALE10", 10))
+    cart.remove_promo()
+    assert cart.promo is None
+    assert cart.calculate_total({phone.id: phone}) == pytest.approx(30000.0)
+
+
+def test_clear_resets_promo(cart, phone):
+    cart.add_product(phone, 1)
+    cart.apply_promo(PromoCode("SALE10", 10))
+    cart.clear()
+    assert cart.promo is None
+    assert cart.items == {}
