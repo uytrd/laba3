@@ -1,4 +1,4 @@
-package main.java.com.example.shop;
+package com.example.shop;
 
 import java.util.Collections;
 import java.util.HashMap;
