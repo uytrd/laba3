@@ -1,4 +1,4 @@
-package test.java.com.example.shop;
+package com.example.shop;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
