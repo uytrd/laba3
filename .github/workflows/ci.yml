@@ -7,24 +7,53 @@ on:
     branches: [ main, master ]
 
 jobs:
-  test:
-    name: Tests & Coverage
+  build:
+    name: Build, Test & Coverage
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Разворачиваем Node.js
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      # Устанавливаем зависимости: cmake, g++, lcov
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ lcov
+
+      # Кэшируем GoogleTest (FetchContent кладёт его в build/_deps)
+      # Ключ — по CMakeLists.txt, чтобы инвалидировать при смене версии GTest
+      - name: Cache GoogleTest
+        uses: actions/cache@v4
         with:
-          node-version: '20'
-          cache: 'npm'   # кэширует ~/.npm по package-lock.json
+          path: build/_deps
+          key: ${{ runner.os }}-gtest-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-gtest-
 
-      # Устанавливаем зависимости (npm ci — воспроизводимо по lock-файлу)
-      - name: Install dependencies
-        run: npm ci
+      # Конфигурируем CMake с включённым покрытием
+      - name: Configure CMake
+        run: cmake -B build -DENABLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
 
-      - name: Run tests with coverage
-        run: npm run test:coverage
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+      # Собираем покрытие через lcov и проверяем порог 80%.
+      - name: Generate coverage report
+        run: |
+          lcov --capture \
+               --directory build \
+               --output-file coverage.info \
+               --ignore-errors mismatch
+          lcov --remove coverage.info \
+               '/usr/*' \
+               '*/tests/*' \
+               '*/build/_deps/*' \
+               --output-file coverage.filtered.info
+          lcov --list coverage.filtered.info
+
+      - name: Check coverage threshold (80%)
+        run: lcov --summary coverage.filtered.info --fail-under-lines 80
